@@ -133,7 +133,7 @@ pub(crate) fn attach_comments_from_spans(
     let code = comments::mask_comments(source);
 
     for span in comment_spans {
-        let Some(text) = comments::comment_text(&source[span.start..span.end]) else {
+        let Some(text) = comments::comment_text(source, *span) else {
             continue; // blank comment — nothing worth keeping
         };
         let previous = anchors

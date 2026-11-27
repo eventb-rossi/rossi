@@ -425,7 +425,7 @@ fn comment_signature(src: &str) -> Vec<(bool, String, usize)> {
             // Only the lexical half is shared with the printer; the position
             // logic below is deliberately re-derived, so a bug in the
             // placements cannot cancel itself out in the assertion.
-            let (_, text) = rossi::comments::comment_body(&src[span.start..span.end])?;
+            let (_, text) = rossi::comments::comment_body(src, *span)?;
             let trailing = src[..span.start]
                 .rsplit('\n')
                 .next()
@@ -892,4 +892,116 @@ fn corpus_wellcommented_comments_survive_text_roundtrip() {
         return;
     }
     assert_zip_comments_roundtrip(&path);
+}
+
+// =========================================================================
+// Indentation inside a comment
+// =========================================================================
+
+// A comment's own indentation is content: a table or a nested list must read
+// the same after a trip through the text format. Only the columns that lay the
+// comment out in the text are dropped when it is read back.
+
+fn invariant_comments(component: &Component) -> Vec<Option<String>> {
+    let Component::Machine(m) = component else {
+        panic!("expected machine");
+    };
+    m.invariants.iter().map(|i| i.comment.clone()).collect()
+}
+
+#[test]
+fn rodin_comment_indentation_survives_the_text_format() {
+    let xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<org.eventb.core.machineFile version="5">
+    <org.eventb.core.variable org.eventb.core.identifier="x"/>
+    <org.eventb.core.invariant name="i1" org.eventb.core.comment="states:&#10;  x = 0  idle&#10;    sub-case&#10;  x &gt; 0  busy" org.eventb.core.label="inv1" org.eventb.core.predicate="x ∈ ℕ"/>
+    <org.eventb.core.invariant name="i2" org.eventb.core.comment="  both lines&#10;  indented" org.eventb.core.label="inv2" org.eventb.core.predicate="x ≥ 0"/>
+    <org.eventb.core.invariant name="i3" org.eventb.core.comment="  upper bound" org.eventb.core.label="inv3" org.eventb.core.predicate="x ≤ 10"/>
+</org.eventb.core.machineFile>"#;
+    let imported = parse_xml(xml).unwrap();
+    let text = to_string(&imported);
+    assert!(
+        text.contains(
+            "  /* states:\n       x = 0  idle\n         sub-case\n       x > 0  busy */\n  @inv1"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("@inv3 x ≤ 10 //   upper bound\n"), "{text}");
+
+    let reparsed = parse(&text).unwrap();
+    assert_eq!(invariant_comments(&reparsed), invariant_comments(&imported));
+    let exported = parse_xml(&to_xml(&reparsed)).unwrap();
+    assert_eq!(invariant_comments(&exported), invariant_comments(&imported));
+}
+
+#[test]
+fn hand_written_comment_indentation_is_kept() {
+    let src = r#"machine m
+variables x
+invariants
+  /* states:
+       x = 0  idle
+         sub-case */
+  @inv1 x ∈ ℕ
+  /*
+    a
+      b
+  */
+  @inv2 x ≥ 0
+  // group:
+  //   one
+  //     two
+  @inv3 x ≤ 10
+  @inv4 x ≠ 11 /* lower:
+                  a
+                    b */
+end
+"#;
+    let expected = [
+        "states:\n  x = 0  idle\n    sub-case",
+        "a\n  b",
+        "group:\n  one\n    two",
+        "lower:\na\n  b",
+    ]
+    .map(|text| Some(text.to_string()));
+    let component = parse(src).unwrap();
+    assert_eq!(invariant_comments(&component), expected);
+    let exported = parse_xml(&to_xml(&component)).unwrap();
+    assert_eq!(invariant_comments(&exported), expected);
+}
+
+#[test]
+fn formatting_keeps_the_indentation_inside_a_block_comment() {
+    // Re-indenting the invariants moves each block as a whole, and a block
+    // trailing code hangs its later lines under its own text.
+    let src = r#"machine m
+variables x
+invariants
+    /* states:
+         x = 0  idle
+           sub-case */
+    @inv1 x ∈ ℕ
+    @inv2 x ≠ 11 /* lower:
+                    a
+                      b */
+end
+"#;
+    let expected = r#"machine m
+
+variables x
+
+invariants
+  /* states:
+       x = 0  idle
+         sub-case */
+  @inv1 x ∈ ℕ
+  @inv2 x ≠ 11 /* lower:
+                  a
+                    b */
+end
+"#;
+    let printer = PrettyPrinter::new();
+    let once = format_str(src, &printer).unwrap();
+    assert_eq!(once, expected);
+    assert_eq!(format_str(&once, &printer).unwrap(), once);
 }

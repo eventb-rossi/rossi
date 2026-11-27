@@ -503,7 +503,7 @@ impl PrettyPrinter {
             let out = output.buf();
             placements.write_above(out, anchor, indent);
             out.push_str(line);
-            placements.write_trailing(out, anchor, indent);
+            placements.write_trailing(out, anchor);
             out.push('\n');
             return;
         }

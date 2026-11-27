@@ -49,7 +49,8 @@
 //!   predicate: it moves above the next element. The move happens once and the
 //!   result is a fixed point.
 //! - **Blank lines other than the single one after a comment group**, and
-//!   indentation of the comment itself, which follows the anchor's.
+//!   the column the comment starts at, which follows the anchor's. A block
+//!   moves as a whole: indentation inside it is kept.
 //!
 //! Every one of these is a *stable move*, never a loss:
 //! [`CommentPlacements::assert_fully_rendered`] fails the build if the printer
@@ -111,8 +112,9 @@ struct Placed {
     /// The text to put back after the marker. For a `//` comment this is the
     /// raw remainder of the line with trailing whitespace dropped, so a banner
     /// of slashes (`//////`) is restored byte for byte rather than gaining a
-    /// space; for a block it is [`comments::normalize_comment`] of the body,
-    /// because the block is re-indented as it is written. Never blank.
+    /// space; for a block it is the body without the columns that lay it out
+    /// (see [`comments::comment_body`]), because the block is re-indented as
+    /// it is written. Never blank.
     text: String,
     /// The source left a blank line after this comment, so one is written back.
     ///
@@ -158,8 +160,7 @@ impl CommentPlacements {
         }
 
         for span in &spans {
-            let Some((is_line, text)) = comments::comment_body(&source[span.start..span.end])
-            else {
+            let Some((is_line, text)) = comments::comment_body(source, *span) else {
                 continue; // blank block comment — nothing worth keeping
             };
             let placed = Placed {
@@ -262,9 +263,8 @@ impl CommentPlacements {
     /// Append the comment the source left trailing `anchor` to `out`, which
     /// must already hold the anchor's line.
     ///
-    /// `indent` is that line's own indentation; a block comment's later lines
-    /// hang one level deeper.
-    pub(crate) fn write_trailing(&self, out: &mut String, anchor: Option<Anchor>, indent: &str) {
+    /// A block comment's later lines hang under its text.
+    pub(crate) fn write_trailing(&self, out: &mut String, anchor: Option<Anchor>) {
         let (Some(anchor), Some(comment)) = (anchor, anchor.and_then(|a| self.trailing.get(&a)))
         else {
             return;
@@ -278,8 +278,15 @@ impl CommentPlacements {
             }
             // The `/*` stays on the element's line: moving it to the next line
             // would make the second format pass read it as an own-line comment
-            // and shift it.
-            Marker::Block => write_block(out, &comment.text, "", indent),
+            // and shift it. Its later lines hang under its text, the column
+            // `comments::comment_text` reads their indentation against.
+            Marker::Block => {
+                let column = out
+                    .rsplit('\n')
+                    .next()
+                    .map_or(0, |line| line.chars().count());
+                write_block(out, &comment.text, "", &" ".repeat(column));
+            }
         }
     }
 }

@@ -306,37 +306,87 @@ pub fn offset_in_comment(source: &str, offset: usize) -> bool {
 
 /// Normalize comment text for storage in an AST `comment` field.
 ///
-/// Each line is trimmed, leading and trailing blank lines are dropped, and
-/// the rest are rejoined with `\n`. Returns `None` when nothing remains
-/// (whitespace-only comments — Rodin models in the wild carry `" "` comment
-/// attributes — are not worth a `//` in the output). The printer applies
-/// the same normalization before emitting, so parse → print is idempotent
-/// even for ragged XML-sourced comments.
+/// Trailing whitespace goes from each line, leading and trailing blank lines
+/// are dropped, and the rest are rejoined with `\n`. Indentation is kept: it
+/// is the comment's own, such as the rows of a table. Returns `None` when
+/// nothing remains (whitespace-only comments — Rodin models in the wild carry
+/// `" "` comment attributes — are not worth a `//` in the output). The printer
+/// applies the same normalization before emitting, so parse → print is
+/// idempotent even for ragged XML-sourced comments.
 pub fn normalize_comment(text: &str) -> Option<String> {
-    let lines: Vec<&str> = text.split('\n').map(str::trim).collect();
+    let lines: Vec<&str> = text.split('\n').map(str::trim_end).collect();
     let first = lines.iter().position(|l| !l.is_empty())?;
     let last = lines.iter().rposition(|l| !l.is_empty())?;
     Some(lines[first..=last].join("\n"))
 }
 
-/// The normalized text of one raw comment token (delimiters included), or
-/// `None` if it is blank.
+/// The normalized text of the comment at `span` in `source`, or `None` if it
+/// is blank.
 ///
-/// `raw` is a `//...` line comment or a `/*...*/` block comment exactly as
-/// sliced from a [`comment_spans`] span; an unterminated block comment (no
-/// closing `*/`) is tolerated.
-pub fn comment_text(raw: &str) -> Option<String> {
-    let inner = if let Some(rest) = raw.strip_prefix("//") {
-        rest
-    } else if let Some(rest) = raw.strip_prefix("/*") {
-        rest.strip_suffix("*/").unwrap_or(rest)
-    } else {
-        raw
-    };
-    normalize_comment(inner)
+/// `span` is a [`comment_spans`] span: a `//...` line comment or a `/*...*/`
+/// block comment; an unterminated block comment (no closing `*/`) is
+/// tolerated. One space after the marker belongs to the marker. A block's
+/// later lines lose the columns that line them up under its first line's text
+/// and keep any indentation beyond that.
+pub fn comment_text(source: &str, span: Span) -> Option<String> {
+    match source[span.start..span.end].strip_prefix("//") {
+        Some(rest) => normalize_comment(rest.strip_prefix(' ').unwrap_or(rest)),
+        None => block_text(source, span),
+    }
 }
 
-/// The text to put back after a comment's marker when re-emitting it verbatim.
+/// The normalized text of the `/* */` block at `span` in `source`.
+///
+/// The text starts after `/*` and one space. Its later lines are laid out
+/// under that column, which is where the printer hangs them, so each loses up
+/// to that many leading whitespace characters and keeps the rest. A
+/// hand-written block whose later lines all start further left loses only the
+/// indentation they share, and so does one that opens with a bare `/*`, which
+/// has no text of its own to line up with.
+fn block_text(source: &str, span: Span) -> Option<String> {
+    let raw = &source[span.start..span.end];
+    let body = raw.strip_prefix("/*").unwrap_or(raw);
+    let body = body.strip_suffix("*/").unwrap_or(body);
+    let (first, later) = body.split_once('\n').unwrap_or((body, ""));
+    let line_start = source[..span.start].rfind('\n').map_or(0, |i| i + 1);
+    let mut text_column = source[line_start..span.start].chars().count() + 2;
+    let first = match first.strip_prefix(' ') {
+        Some(rest) => {
+            text_column += 1;
+            rest
+        }
+        None => first,
+    };
+
+    let later: Vec<&str> = later.split('\n').collect();
+    let shared = later
+        .iter()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| line.chars().take_while(|c| c.is_whitespace()).count())
+        .min()
+        .unwrap_or(0);
+    let layout = if first.trim().is_empty() {
+        shared
+    } else {
+        shared.min(text_column)
+    };
+    let mut text = first.to_string();
+    for line in later {
+        text.push('\n');
+        let mut rest = line;
+        for _ in 0..layout {
+            match rest.strip_prefix(char::is_whitespace) {
+                Some(shorter) => rest = shorter,
+                None => break,
+            }
+        }
+        text.push_str(rest);
+    }
+    normalize_comment(&text)
+}
+
+/// The text to put back after the marker of the comment at `span` in `source`
+/// when re-emitting it verbatim.
 ///
 /// Unlike [`comment_text`], which normalizes both forms for storage in an AST
 /// `comment` field, this keeps a `//` comment's line exactly as written (only
@@ -345,10 +395,10 @@ pub fn comment_text(raw: &str) -> Option<String> {
 /// because it is re-indented as it is written back. `None` means the comment is
 /// blank and not worth re-emitting — possible only for a block, since a bare
 /// `//` is meaningful inside a licence banner.
-pub fn comment_body(raw: &str) -> Option<(bool, String)> {
-    match raw.strip_prefix("//") {
+pub fn comment_body(source: &str, span: Span) -> Option<(bool, String)> {
+    match source[span.start..span.end].strip_prefix("//") {
         Some(rest) => Some((true, rest.trim_end().to_string())),
-        None => comment_text(raw).map(|text| (false, text)),
+        None => block_text(source, span).map(|text| (false, text)),
     }
 }
 
@@ -496,11 +546,11 @@ mod tests {
     }
 
     #[test]
-    fn normalize_trims_and_drops_blank_edges() {
-        assert_eq!(normalize_comment(" a "), Some("a".to_string()));
+    fn normalize_trims_line_ends_and_drops_blank_edges() {
+        assert_eq!(normalize_comment(" a "), Some(" a".to_string()));
         assert_eq!(
             normalize_comment("\n  first\n   second  \n\n"),
-            Some("first\nsecond".to_string())
+            Some("  first\n   second".to_string())
         );
         assert_eq!(normalize_comment("a\n\nb"), Some("a\n\nb".to_string()));
         assert_eq!(normalize_comment("   "), None);
@@ -508,13 +558,42 @@ mod tests {
         assert_eq!(normalize_comment(""), None);
     }
 
+    /// The text of the one comment in `source`.
+    fn text_of(source: &str) -> Option<String> {
+        let spans = comment_spans(source);
+        assert_eq!(spans.len(), 1, "{source:?}");
+        comment_text(source, spans[0])
+    }
+
     #[test]
     fn comment_text_strips_delimiters() {
-        assert_eq!(comment_text("// note"), Some("note".to_string()));
-        assert_eq!(comment_text("//"), None);
-        assert_eq!(comment_text("/* a\n   b */"), Some("a\nb".to_string()));
-        assert_eq!(comment_text("/* open"), Some("open".to_string()));
-        assert_eq!(comment_text("/*   */"), None);
+        assert_eq!(text_of("// note"), Some("note".to_string()));
+        assert_eq!(text_of("//"), None);
+        assert_eq!(text_of("/* a\n   b */"), Some("a\nb".to_string()));
+        assert_eq!(text_of("/* open"), Some("open".to_string()));
+        assert_eq!(text_of("/*   */"), None);
+    }
+
+    #[test]
+    fn comment_text_keeps_indentation_beyond_the_layout() {
+        // `//` and one space are the marker.
+        assert_eq!(text_of("//   x"), Some("  x".to_string()));
+        // Later lines are read against the column of the first line's text.
+        assert_eq!(text_of("/* a\n     b */"), Some("a\n  b".to_string()));
+        assert_eq!(
+            text_of("x ∈ ℕ /* a\n         b\n           c */"),
+            Some("a\nb\n  c".to_string())
+        );
+        // Lines left of that column, or after a bare `/*`, lose only the
+        // indentation they share.
+        assert_eq!(
+            text_of("  /* a\n  b\n    c */"),
+            Some("a\nb\n  c".to_string())
+        );
+        assert_eq!(
+            text_of("/*\n    a\n      b\n*/"),
+            Some("a\n  b".to_string())
+        );
     }
 
     #[test]
