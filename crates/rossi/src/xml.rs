@@ -2000,12 +2000,19 @@ fn write_event_xml(xml: &mut String, event: &Event, printer: &PrettyPrinter) {
         } else {
             String::new()
         };
+        // Rodin stores an ordinary guard without the attribute.
+        let theorem_attr = if guard.is_theorem {
+            " org.eventb.core.theorem=\"true\""
+        } else {
+            ""
+        };
         let guard_comment = format_comment_attr(guard.comment.as_deref());
         xml.push_str(&format!(
-            "        <org.eventb.core.guard name=\"{}\"{} org.eventb.core.predicate=\"{}\"{}/>\n",
+            "        <org.eventb.core.guard name=\"{}\"{} org.eventb.core.predicate=\"{}\"{}{}/>\n",
             name,
             label_attr,
             escape_xml(&predicate_str),
+            theorem_attr,
             guard_comment
         ));
         idx += 1;

@@ -581,3 +581,29 @@ fn repeated_event_node_keeps_the_first_like_rodin() {
         "the first node's body is the one kept"
     );
 }
+
+#[test]
+fn a_theorem_guard_keeps_its_theorem_flag() {
+    // Rodin tells a theorem guard from an ordinary one only by
+    // `org.eventb.core.theorem="true"`. Without it the theorem is written as
+    // a guard that strengthens the event, and its THM obligation is lost.
+    let text = "machine m\nvariables x\ninvariants\n  @inv1 x ∈ ℕ\nevents\n  \
+                event inc\n    where\n      @grd1 x < 5\n      theorem @grd2 x < 10\n    \
+                then\n      @act1 x ≔ x + 1\n  end\nend\n";
+    let component = rossi::parse(text).expect("parse");
+
+    let written = rossi::xml::to_xml(&component);
+    assert!(
+        written.contains(r#"org.eventb.core.predicate="x &lt; 10" org.eventb.core.theorem="true""#),
+        "{written}"
+    );
+    let Component::Machine(again) = parse_xml(&written).expect("reparse") else {
+        panic!("Expected Machine component");
+    };
+    let theorems: Vec<bool> = again.events[0]
+        .guards
+        .iter()
+        .map(|g| g.is_theorem)
+        .collect();
+    assert_eq!(theorems, [false, true]);
+}
