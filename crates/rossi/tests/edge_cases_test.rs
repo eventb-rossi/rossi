@@ -901,3 +901,39 @@ fn a_comprehension_binding_nothing_is_rejected_under_a_quantifier() {
         "expected a not-binding error, got {error:?}"
     );
 }
+
+// ============================================================================
+// UTF-8 byte order mark
+// ============================================================================
+
+// Windows editors save UTF-8 with U+FEFF in front. It is an encoding
+// signature, not content, so both file entry points skip it, and spans still
+// index the source as given.
+#[test]
+fn a_byte_order_mark_before_the_first_component_is_skipped() {
+    let source = "\u{feff}MACHINE m\nVARIABLES\n    x\nEND\n";
+    let rossi::Component::Machine(machine) = parse(source).expect("a leading BOM is skipped")
+    else {
+        panic!("expected a machine");
+    };
+    let name = machine.name_span.expect("the name has a span");
+    assert_eq!(&source[name.start..name.end], "m");
+
+    let components = rossi::parse_components(source).expect("a leading BOM is skipped");
+    assert_eq!(components.len(), 1);
+}
+
+// U+FEFF is not whitespace (Rodin's lexer rejects it), so only the very first
+// character of a file can be a byte order mark.
+#[test]
+fn a_byte_order_mark_anywhere_else_is_rejected() {
+    for source in [
+        " \u{feff}MACHINE m\nEND\n",
+        "// header\n\u{feff}MACHINE m\nEND\n",
+        "\u{feff}\u{feff}MACHINE m\nEND\n",
+        "MACHINE m\nVARIABLES\n    \u{feff}x\nEND\n",
+    ] {
+        assert!(parse(source).is_err(), "{source:?}");
+        assert!(rossi::parse_components(source).is_err(), "{source:?}");
+    }
+}

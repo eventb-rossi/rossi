@@ -913,10 +913,17 @@ labeled_predicate_complete = _{ SOI ~ labeled_predicate ~ EOI }
 // Root
 // ==========================
 
+// A file may open with a UTF-8 byte order mark, which Windows editors write:
+// an encoding signature, not content. U+FEFF is not whitespace, so it is
+// accepted only as the very first character. It takes the place of SOI (a
+// root rule always starts there) because SOI would be followed by the
+// implicit whitespace skip and admit a U+FEFF after leading blanks.
+byte_order_mark = _{ "\u{FEFF}" }
+
 component = {
-    SOI ~ (context | machine) ~ EOI
+    byte_order_mark? ~ (context | machine) ~ EOI
 }
 
 components = {
-    SOI ~ (context | machine)+ ~ EOI
+    byte_order_mark? ~ (context | machine)+ ~ EOI
 }
