@@ -100,6 +100,8 @@ pub async fn run_stdio() -> Result<()> {
                 .add_directive(tracing::Level::INFO.into()),
         )
         .with_writer(std::io::stderr)
+        // Editors show the server's stderr as plain text.
+        .with_ansi(false)
         .init();
 
     info!("Starting Rossi Language Server");

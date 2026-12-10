@@ -1893,7 +1893,7 @@ impl LanguageServer for RossiLanguageServer {
         if let Some(settings) = params.initialization_options.as_ref() {
             match RossiConfig::from_client_settings(settings) {
                 Ok(config) => {
-                    info!("Applying initialization configuration: {:?}", config);
+                    debug!("Applying initialization configuration: {:?}", config);
                     self.config_manager.update(config);
                 }
                 Err(e) => {
@@ -2148,7 +2148,7 @@ impl LanguageServer for RossiLanguageServer {
 
         match RossiConfig::from_client_settings(&params.settings) {
             Ok(config) => {
-                info!("Updating configuration: {:?}", config);
+                debug!("Updating configuration: {:?}", config);
                 self.config_manager.update(config);
 
                 // A changed `rossi.rodin.workspace` must re-target the sync
