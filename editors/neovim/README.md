@@ -333,7 +333,7 @@ Hand the model to the Rodin IDE without leaving Neovim:
   pinned refresh autocmd); run the one under the cursor with `<leader>cl`
   (or `vim.lsp.codelens.run()`)
 - The server builds the file's directory into a persistent Rodin workspace —
-  `.rossi/rodin` next to your sources (gitignore `.rossi/`) — and launches
+  `.rossi/rodin` next to your sources (`.rossi/` ignores itself in Git) — and launches
   Rodin on it
 - Proofs made in Rodin persist there and survive rebuilds: running the lens
   again after editing reconciles the regenerated proof obligations with the

@@ -224,7 +224,7 @@ capabilities the server already provides:
 With `lsp-lens-enable` on (eventb-mode already sets it buffer-locally), an
 **Open in Rodin** lens appears on MACHINE/CONTEXT declarations; trigger it with
 `M-x lsp-avy-lens`. The server builds the file's directory into a persistent
-Rodin workspace (`.rossi/rodin` next to your sources — gitignore `.rossi/`)
+Rodin workspace (`.rossi/rodin` next to your sources; `.rossi/` ignores itself in Git)
 and launches the Rodin IDE on it; proofs made in Rodin survive rebuilds.
 Proof files (`.bpr`/`.bps`/`.bpo`) next to the sources are copied into the
 project when the lens runs, and the project's proof files are copied back

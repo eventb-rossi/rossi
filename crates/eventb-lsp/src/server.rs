@@ -1304,7 +1304,7 @@ impl RossiLanguageServer {
         // results are watched; the directory must exist to be watchable
         // (creating it also serves the build below), and `rossi.rodin.sync`
         // is the watcher's master switch.
-        if std::fs::create_dir_all(&workspace_dir).is_ok() && config.rodin.sync {
+        if crate::rodin::create_workspace_dir(&workspace_dir).is_ok() && config.rodin.sync {
             self.ensure_rodin_sync(&workspace_dir);
             self.ensure_rodin_live(&workspace_dir, true);
         }

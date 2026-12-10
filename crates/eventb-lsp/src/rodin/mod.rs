@@ -49,6 +49,26 @@ const REOPEN_NOTE: &str = "Editors already open on a component show the new \
      content after reopening it (or F5 inside the editor; the Explorer's F5 \
      does not reload files).";
 
+/// Create the shared Rodin workspace directory.
+///
+/// The default one, `<root>/.rossi/rodin`, lies inside the user's checkout
+/// and holds only derived state (an Eclipse workspace), so `.rossi` is made
+/// to ignore itself in Git, as tool caches conventionally do. A workspace
+/// configured elsewhere is the user's to manage.
+pub(crate) fn create_workspace_dir(workspace_dir: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(workspace_dir)?;
+    if let Some(parent) = workspace_dir.parent()
+        && parent.file_name().is_some_and(|name| name == ".rossi")
+    {
+        let ignore = parent.join(".gitignore");
+        if !ignore.exists() {
+            // Best effort: the workspace works without the file.
+            let _ = std::fs::write(ignore, "*\n");
+        }
+    }
+    Ok(())
+}
+
 /// The "Open in Rodin" lenses for a document: one per component, anchored on
 /// the component's name. When the parse yields no components (mid-edit
 /// breakage), fall back to scanning for `MACHINE`/`CONTEXT` header lines so
@@ -839,6 +859,30 @@ mod tests {
             .collect(),
         };
         assert_eq!(reloadable_components(&outcome), ["M0.bum", "C0.buc"]);
+    }
+
+    #[test]
+    fn the_default_workspace_ignores_itself() {
+        let root = crate::test_util::TempDir::new("rossi-rodin-ignore-test");
+        let workspace = rossi_build::workspace::default_workspace_dir(root.path());
+        create_workspace_dir(&workspace).unwrap();
+        assert!(workspace.is_dir());
+        let ignore = root.path().join(".rossi").join(".gitignore");
+        assert_eq!(std::fs::read_to_string(&ignore).unwrap(), "*\n");
+
+        // A file the user changed is theirs.
+        std::fs::write(&ignore, "rodin/\n").unwrap();
+        create_workspace_dir(&workspace).unwrap();
+        assert_eq!(std::fs::read_to_string(&ignore).unwrap(), "rodin/\n");
+    }
+
+    #[test]
+    fn a_workspace_configured_elsewhere_gets_no_ignore_file() {
+        let root = crate::test_util::TempDir::new("rossi-rodin-ignore-custom-test");
+        let workspace = root.path().join("rodin-ws");
+        create_workspace_dir(&workspace).unwrap();
+        assert!(workspace.is_dir());
+        assert!(!root.path().join(".gitignore").exists());
     }
 
     #[tokio::test(flavor = "current_thread")]

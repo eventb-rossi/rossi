@@ -336,7 +336,7 @@ font on its own. See [INSTALL.md](INSTALL.md#the-rodin-math-font).
 An **Open in Rodin** code lens appears above every `MACHINE`/`CONTEXT` header
 (provided by the language server, so it works the same in other editors). It
 builds the file's directory into a persistent Rodin workspace — `.rossi/rodin`
-next to your sources by default (add `.rossi/` to `.gitignore`); override with
+next to your sources by default (`.rossi/` ignores itself in Git); override with
 `rossi.rodin.workspace` — and launches the Rodin IDE configured via
 `rossi.rodin.path` on it. Because the workspace persists, proofs made in Rodin
 live alongside the generated proof obligations and survive rebuilds: clicking
