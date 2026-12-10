@@ -84,7 +84,7 @@ Build the VSIX from the repository, then install it. From the repository root:
 cd editors/vscode
 npm ci
 npm run package
-code --install-extension event-b-0.1.0.vsix
+code --install-extension event-b-*.vsix
 ```
 
 `npm run package` prints the name of the generated `.vsix`; adjust the install
@@ -122,7 +122,7 @@ If either Rossi binary is not in `PATH`, configure it:
 
 1. Open Settings (Ctrl+,)
 2. Search for "rossi"
-3. Set "Event-B: Language Server Path" and "Rossi: Tool Path" to the full paths:
+3. Set "Rossi › Language Server: Path" and "Rossi › Tool: Path" to the full paths:
    ```
    /path/to/eventb-language-server
    /path/to/rossi

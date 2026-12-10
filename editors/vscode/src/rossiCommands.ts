@@ -998,8 +998,8 @@ An Event-B project edited with the Event-B (Rossi) extension.
 ## Getting started
 
 1. Open \`${name}.eventb\` (the machine) and \`${name}_ctx.eventb\` (the
-   context it sees) — one component per file, as in Rodin. Type \`context\`,
-   \`machine\`, \`event\`, … and accept the snippet to scaffold a block.
+   context it sees) — one component per file, as in Rodin. Type \`ctx\`,
+   \`mch\`, \`evt\`, … and accept the snippet to scaffold a block.
 2. Errors are reported live as you type by the Rossi language server, and on
    every save the whole project is validated for the project lints and proof
    status the live server does not report (turn off with \`rossi.validate.onSave\`).

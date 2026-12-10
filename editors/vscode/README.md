@@ -59,7 +59,7 @@ setup, verification, and troubleshooting.
 - Configurable indentation
 - Format on save support, or normalize only the operators on save
 - Keyboard shortcuts:
-  - Format Document: `Shift+Alt+F` (Windows/Linux) or `Shift+Option+F` (Mac)
+  - Format Document: `Shift+Alt+F` (Windows), `Ctrl+Shift+I` (Linux) or `Shift+Option+F` (Mac)
 
 ### 📋 Code Snippets
 
@@ -100,7 +100,7 @@ Type a prefix and press Tab:
 ### 🔁 Rodin Interoperability
 - Import Rodin `.zip`, `.buc`, `.bum`, or XML project folders into `.eventb` files
 - Export the current `.eventb` file or workspace to a Rodin `.zip`
-- Open the current `.eventb` file or workspace in the Rodin IDE as a temporary one-way Rodin workspace
+- Open the current `.eventb` file's folder in the Rodin IDE as a project of a persistent Rodin workspace, kept in sync in both directions while Rodin runs
 - Build checked Rodin `.zip` archives with generated `.bcc` / `.bcm` files
 - Run on-demand validation and show results in VS Code Problems
 - Convert the current `.eventb` file between Unicode and ASCII notation
@@ -157,8 +157,13 @@ workspace, but only in a trusted one.
 - `rossi.rodin.path`: Path to the Rodin IDE executable, macOS `.app` bundle, or app name used by the `Open in Rodin` code lens (defaults: `/Applications/Rodin.app` on macOS, `rodin.exe` on Windows, `rodin` on Linux)
 - `rossi.rodin.workspace`: Directory used as the shared Rodin workspace by the `Open in Rodin` code lens; proofs made in Rodin persist there (default: `.rossi/rodin` inside the workspace folder)
 - `rossi.rodin.sync`: Mutual live synchronization with a running Rodin — saves rebuild the project while Rodin is open, and edits saved in Rodin flow back into the sources (default: `true`)
+- `rossi.rodin.bridge`: Use the Rodin bridge plug-in when the running Rodin publishes one (it ships with the eventb-rossi Rodin bundle), to register a project while Rodin holds the workspace and to bring the project forward; changes nothing when no plug-in is installed (default: `true`)
+- `rossi.rodin.liveSync`: Merge Rodin's unsaved model edits into the open buffer rather than waiting for a save in Rodin; needs the bridge plug-in, and only ever applies a clean merge (default: `false`)
 - `rossi.rodin.mirrorProofs`: Bridge proof files (`.bpr`/`.bps`/`.bpo`) between the checkout and the Rodin workspace at `Open in Rodin` session boundaries — seed the project from files next to the sources when the lens runs, mirror the project's files back when Rodin exits (default: `true`)
 - `rossi.rodin.provingPerspective`: Open Rodin in its Proving perspective rather than the Event-B modelling one when the `Open in Rodin` lens runs; on a workspace Rodin has opened before this needs the bridge plug-in, which switches the perspective inside the running instance, since Eclipse otherwise restores the perspective last active there (default: `false`)
+- `rossi.animate.path`: Path to the `eventb-animate` executable used by the `Model-check` and `Disprove POs` code lenses (default: searches in PATH)
+- `rossi.animate.timeLimitSecs`: Time limit in seconds for the `Model-check` code lens; `0` uses the tool's default (default: `120`)
+- `rossi.animate.disproveTimeoutMs`: Solver timeout in milliseconds per proof obligation for the `Disprove POs` code lens; `0` uses the tool's default (default: `1000`)
 - `rossi.format.style`: Formatting style preset — `"camille"` (lowercase keywords, inline declaration lists, 2-space indent) or `"rossi"` (uppercase keywords, one-per-line lists, 4-space indent); empty follows the language server's default preset (default: `""`)
 - `rossi.format.useUnicode`: Use Unicode operators (∧, ∨, ⇒, ∈) instead of ASCII (/\, \/, =>, :) when formatting (default: `true`)
 - `rossi.format.enforceUnicode`: Flag ASCII operator spellings (`/\`, `:`, `NAT`, …) outside comments and labels with an advisory diagnostic and a quick fix, for a project that keeps its sources in Unicode (no effect with `rossi.format.useUnicode` off; the private-use operators `<+`, `<<->`, `<->>`, `<<->>` stay ASCII and are not flagged unless `rossi.format.privateUseGlyphs` is on); pair with the `source.fixAll.rossi` action on save and `rossi fmt --check` in CI (default: `false`)
@@ -175,7 +180,7 @@ workspace, but only in a trusted one.
 - `rossi.inlayHints.wellDefinedness`: Mark formulas carrying a non-trivial well-definedness condition with a `WD` inlay hint whose tooltip shows the condition (default: `true`)
 - `rossi.inlayHints.maxLength`: Maximum rendered length of a type hint in characters; longer types are truncated with `…` and shown in full in the hint tooltip, `0` disables truncation (default: `32`)
 - `rossi.diagnostics.enabled`: Enable real-time diagnostics for syntax errors (default: `true`)
-- `rossi.diagnostics.debounceMs`: Reserved for future diagnostic debouncing; diagnostics currently run immediately after typing (default: `500`)
+- `rossi.diagnostics.debounceMs`: Delay in milliseconds between the last keystroke and the diagnostics run; `0` runs them immediately (default: `500`)
 - `rossi.validate.onSave`: Run `rossi validate` over a saved `.eventb` file's project directory, adding the project lints and proof status the live language server does not report, without repeating findings it already shows; the directory is validated again when its `.bpo`/`.bpr`/`.bps` files change (default: `true`)
 - `rossi.validate.runtime`: Pass `--runtime` to `rossi validate`, on save and from the Validate commands, adding the EB1xx runtime-translation suitability checks over the leaf machines and the contexts they see (default: `false`)
 - `rossi.completion.enabled`: Enable Event-B code completion (default: `true`)
@@ -259,7 +264,7 @@ END
 
 ### Formatting
 
-- **Format entire document**: `Shift+Alt+F` (Windows/Linux) or `Shift+Option+F` (Mac)
+- **Format entire document**: `Shift+Alt+F` (Windows), `Ctrl+Shift+I` (Linux) or `Shift+Option+F` (Mac)
 - **Format on save**: Enable `"editor.formatOnSave": true` in settings
 - **Choose operator style**: Set `rossi.format.useUnicode` to `true` (Unicode) or `false` (ASCII)
 - **Normalize operators on save** without reformatting: the `source.fixAll.rossi`
@@ -304,6 +309,7 @@ Press `Ctrl+Z` right after a conversion to restore your ASCII. Turn the feature 
 
 Open the Command Palette and run:
 
+- `Rossi: New Event-B Project`
 - `Rossi: Import Rodin Project`
 - `Rossi: Export Current File to Rodin ZIP`
 - `Rossi: Export Workspace to Rodin ZIP`
@@ -314,6 +320,7 @@ Open the Command Palette and run:
 - `Rossi: Convert Current File to ASCII`
 - `Rossi: Check Toolchain`
 - `Rossi: Install the Rodin Math Font`
+- `Rossi: Show Proof Obligation Sequent`
 - `Rossi: Open in Rodin`
 - `Rossi: Model-check Current Machine`
 - `Rossi: Disprove Current Machine POs`

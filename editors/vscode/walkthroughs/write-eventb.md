@@ -1,8 +1,8 @@
 # Write Event-B
 
-Open the `.eventb` file and start modelling:
+Open a `.eventb` file and start modelling:
 
-- Type `context`, `machine`, `event`, `inv`, `axm`, … and accept a **snippet** to
+- Type `ctx`, `mch`, `evt`, `inv`, `axm`, … and accept a **snippet** to
   scaffold a block.
 - Syntax errors are underlined **live** as you type.
 - On save, the full `rossi validate` runs over the project, adding the project

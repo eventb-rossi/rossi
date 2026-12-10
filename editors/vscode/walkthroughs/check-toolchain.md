@@ -5,13 +5,12 @@ The Rossi extension drives two executables:
 - **`rossi`** — the CLI used for import, export, build, validation, and formatting.
 - **`eventb-language-server`** — powers live diagnostics, completion, and symbols.
 
-Run **Rossi: Check Toolchain** to confirm both are on your `PATH`.
+The extension uses the copies on your `PATH` and, when one is missing,
+downloads the release that matches its own version, so there is usually
+nothing to install.
 
-If they are missing, build them from the Rossi source tree:
+Run **Rossi: Check Toolchain** to confirm that the `rossi` CLI answers and
+offers the commands the extension uses.
 
-```sh
-cargo build --release --bin rossi --bin eventb-language-server
-```
-
-then point `rossi.tool.path` and `rossi.languageServer.path` at the binaries in
-**Settings**.
+To use your own builds instead, point `rossi.tool.path` and
+`rossi.languageServer.path` at the binaries in **Settings**.

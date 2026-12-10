@@ -2,7 +2,7 @@
 
 Run **Rossi: New Event-B Project** to scaffold a project folder containing:
 
-- a starter `.eventb` file with a small **context** and **machine**,
+- two starter `.eventb` files, a small **context** and the **machine** that sees it,
 - a getting-started `README.md`,
 - a `.gitignore`.
 

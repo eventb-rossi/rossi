@@ -541,7 +541,7 @@
         "rossi.diagnostics.debounceMs": {
           "type": "number",
           "default": 500,
-          "description": "Reserved for future diagnostic debouncing; diagnostics currently run immediately after typing."
+          "description": "Delay in milliseconds between the last keystroke and the diagnostics run. 0 runs them immediately."
         },
         "rossi.validate.onSave": {
           "type": "boolean",
@@ -596,7 +596,7 @@
           {
             "id": "rossi.getStarted.checkToolchain",
             "title": "Check your toolchain",
-            "description": "Confirm the rossi CLI and language server are installed.\n[Check Toolchain](command:rossi.checkToolchain)",
+            "description": "Confirm that the rossi CLI is installed and answers.\n[Check Toolchain](command:rossi.checkToolchain)",
             "media": {
               "markdown": "walkthroughs/check-toolchain.md"
             },
@@ -607,7 +607,7 @@
           {
             "id": "rossi.getStarted.createModel",
             "title": "Create your first model",
-            "description": "Scaffold a project with a starter .eventb file.\n[New Event-B Project](command:rossi.newProject)",
+            "description": "Scaffold a project with a starter context and machine.\n[New Event-B Project](command:rossi.newProject)",
             "media": {
               "markdown": "walkthroughs/create-model.md"
             },
