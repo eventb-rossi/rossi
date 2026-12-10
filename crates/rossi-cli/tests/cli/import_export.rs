@@ -475,6 +475,104 @@ fn export_rejects_reserved_name_without_writing_xml() {
     std::fs::remove_dir_all(&tmp).ok();
 }
 
+/// Two files declaring one component cannot both be written: the name is the
+/// file name inside the project. The export reports it as `validate` does,
+/// naming the component and both files, and writes nothing, whether the
+/// output is an archive or a project folder, checked or not.
+#[test]
+fn export_duplicate_names_name_both_files_and_write_nothing() {
+    let tmp = tempdir_unique("rossi-cli-export-dup");
+    let src = tmp.join("src");
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::write(src.join("a.eventb"), "MACHINE M\nEND\n").unwrap();
+    std::fs::write(src.join("b.eventb"), "MACHINE M\nEND\n").unwrap();
+
+    for (out, build) in [("out.zip", false), ("out", false), ("built.zip", true)] {
+        let out = tmp.join(out);
+        let mut args = vec!["export", src.to_str().unwrap(), "-o", out.to_str().unwrap()];
+        if build {
+            args.push("--build");
+        }
+        let output = run_cli(&args);
+        assert!(!output.status.success(), "{}", out.display());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains(&format!(
+                "[EB019] M: component `M` is defined in multiple files: {}, {}",
+                src.join("a.eventb").display(),
+                src.join("b.eventb").display()
+            )),
+            "stderr: {stderr}"
+        );
+        assert!(!stderr.contains("Duplicate filename"), "stderr: {stderr}");
+        assert!(!out.exists(), "{} was written", out.display());
+    }
+
+    std::fs::remove_dir_all(&tmp).ok();
+}
+
+/// The same holds inside one project of a multi-project export: the files
+/// named are those of that project.
+#[test]
+fn export_duplicate_names_in_a_subproject_write_nothing() {
+    let tmp = tempdir_unique("rossi-cli-export-dup-multi");
+    let src = tmp.join("src");
+    for (project, file, body) in [
+        ("ProjA", "a.eventb", "MACHINE M\nEND\n"),
+        ("ProjA", "b.eventb", "MACHINE M\nEND\n"),
+        ("ProjB", "c.eventb", "CONTEXT C\nEND\n"),
+    ] {
+        let dir = src.join(project);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(file), body).unwrap();
+    }
+    let out_zip = tmp.join("out.zip");
+
+    let output = run_cli(&[
+        "export",
+        src.to_str().unwrap(),
+        "-o",
+        out_zip.to_str().unwrap(),
+    ]);
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let a = src.join("ProjA").join("a.eventb");
+    let b = src.join("ProjA").join("b.eventb");
+    assert!(
+        stderr.contains(&format!(
+            "component `M` is defined in multiple files: {}, {}",
+            a.display(),
+            b.display()
+        )),
+        "stderr: {stderr}"
+    );
+    assert!(!out_zip.exists());
+
+    std::fs::remove_dir_all(&tmp).ok();
+}
+
+/// One text can declare a component twice; standard input is then the one
+/// place to name.
+#[test]
+fn export_duplicate_names_on_stdin_write_nothing() {
+    let tmp = tempdir_unique("rossi-cli-export-dup-stdin");
+    let out_zip = tmp.join("out.zip");
+
+    let output = run_cli_with_stdin(
+        &["export", "-", "-o", out_zip.to_str().unwrap()],
+        "MACHINE M\nEND\n\nMACHINE M\nEND\n",
+    );
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("component `M` is defined 2 times in <stdin>"),
+        "stderr: {stderr}"
+    );
+    assert!(!out_zip.exists());
+
+    std::fs::remove_dir_all(&tmp).ok();
+}
+
 const TRAFFIC_LIGHT: &str = "../rossi/examples/traffic-light.zip";
 
 /// The bundled example's real `M0.bpr` bytes — the byte-exact reference the

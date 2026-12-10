@@ -16,14 +16,14 @@ use clap::Args;
 
 use rossi_build::pog::reconcile::reconcile_build_files;
 use rossi_build::pog::status::update_statuses;
-use rossi_build::project::{duplicate_component_name, project_from_text_components};
+use rossi_build::project::project_from_text_components;
 use rossi_build::{BuildResult, Project, ScFile, build, is_normal_path_component};
 
 use rossi::NamedComponent;
 
 use super::build_common::{
-    build_archive_projects, eb019_result, error_diagnostic_count, gate_after_write,
-    gate_before_write, repack_results, report_diagnostics,
+    build_archive_projects, error_diagnostic_count, gate_after_write, gate_before_write,
+    parse_eventb_files, repack_results, report_diagnostics,
 };
 use super::eventb_io::{self, InputKind};
 
@@ -147,15 +147,7 @@ fn build_from_text_files(
     name: &str,
     files: &[PathBuf],
 ) -> Result<BuildOutcome, Box<dyn std::error::Error>> {
-    let mut components = Vec::new();
-    for path in files {
-        let source = std::fs::read_to_string(path)?;
-        components.extend(eventb_io::parse_text_components(
-            &path.display().to_string(),
-            &source,
-        )?);
-    }
-    build_from_components(name, components)
+    build_from_components(name, parse_eventb_files(files, false)?)
 }
 
 /// Build a project from parsed components. Serialise them to a Rodin source
@@ -167,16 +159,6 @@ fn build_from_components(
 ) -> Result<BuildOutcome, Box<dyn std::error::Error>> {
     if components.is_empty() {
         return Err("no Event-B components to build".into());
-    }
-    // Duplicate component names cannot be serialised into a Rodin source
-    // archive (a component's name is its entry filename), and the project
-    // is invalid regardless. Assemble the project directly so the failure
-    // surfaces as the SC's EB019 diagnostic instead of a zip-writer error.
-    if duplicate_component_name(&components).is_some() {
-        return Ok(BuildOutcome {
-            results: vec![(String::new(), eb019_result(name, components))],
-            archive_bytes: None,
-        });
     }
     let (bytes, project) = project_from_text_components(name, &components)?;
     Ok(BuildOutcome {

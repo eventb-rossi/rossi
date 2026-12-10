@@ -5,13 +5,16 @@
 //! per project — and must report and gate on it identically, so a broken
 //! project can never slide through CI under either entry point.
 
+use std::fs;
+use std::path::PathBuf;
+
 use rossi::NamedComponent;
-use rossi_build::project::{DiscoveredProject, discover_projects};
+use rossi_build::project::{DiscoveredProject, discover_projects, duplicate_component_name};
 use rossi_build::repack::repackage_zip_bytes_multi;
 use rossi_build::rodin_ids::RodinIds;
 use rossi_build::{BuildResult, Project, ProjectComponent, Severity, build};
 
-use super::eventb_io::CmdResult;
+use super::eventb_io::{self, CmdResult};
 
 /// Human-readable name for a project's archive prefix (the flat/root
 /// project has an empty prefix).
@@ -126,12 +129,55 @@ pub(crate) fn gate_after_write(
     Ok(())
 }
 
+/// Parse the `.eventb`/`.txt` files of one project into its components,
+/// flattened in order. Shared by `rossi build`'s text-input path and
+/// `rossi export`.
+pub(crate) fn parse_eventb_files(
+    files: &[PathBuf],
+    verbose: bool,
+) -> CmdResult<Vec<NamedComponent>> {
+    let mut components = Vec::new();
+    let mut sources = Vec::new();
+    for path in files {
+        if verbose {
+            eprintln!("Parsing: {}", path.display());
+        }
+        let label = path.display().to_string();
+        let source = fs::read_to_string(path)?;
+        let parsed = eventb_io::parse_text_components(&label, &source)?;
+        sources.extend(std::iter::repeat_n(label, parsed.len()));
+        components.extend(parsed);
+    }
+    reject_duplicate_names(sources, components)
+}
+
+/// Hand `components` back unless two of them share a name. A component's
+/// name is its file name inside the Rodin project, so they cannot both be
+/// written, and the project is invalid regardless.
+///
+/// `sources` names, per component, the text it was read from. The failure is
+/// the checker's own EB019 diagnostic over those names, so it lists the files
+/// the user can act on, in the words `rossi validate` uses.
+pub(crate) fn reject_duplicate_names(
+    sources: Vec<String>,
+    mut components: Vec<NamedComponent>,
+) -> CmdResult<Vec<NamedComponent>> {
+    if duplicate_component_name(&components).is_none() {
+        return Ok(components);
+    }
+    for (named, source) in components.iter_mut().zip(sources) {
+        named.filename = source;
+    }
+    // The project name takes no part in the diagnostic.
+    report_diagnostics(&[(String::new(), eb019_result("", components))]);
+    Err("duplicate component names; nothing was written".into())
+}
+
 /// The EB019 duplicate-component-name failure for one project, assembled
 /// directly (serialising into a Rodin source archive is impossible — a
 /// component's name is its entry filename), so the failure surfaces as the
-/// SC's diagnostic instead of a zip-writer error. Shared by `rossi build`'s
-/// text-input path and `rossi export --build`.
-pub(crate) fn eb019_result(name: &str, components: Vec<NamedComponent>) -> BuildResult {
+/// SC's diagnostic instead of a zip-writer error.
+fn eb019_result(name: &str, components: Vec<NamedComponent>) -> BuildResult {
     let project = Project::new(
         name,
         components

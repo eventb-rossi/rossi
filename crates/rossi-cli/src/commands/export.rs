@@ -35,17 +35,15 @@ use rossi::{
     NamedComponent, NamedProject, to_multi_project_zip, write_multi_project_directory,
     write_project_directory, write_project_zip_file,
 };
-use rossi_build::project::{
-    duplicate_component_name, project_from_text_components, projects_from_text_components,
-};
-use rossi_build::{BuildResult, build, is_normal_path_component};
+use rossi_build::project::{project_from_text_components, projects_from_text_components};
+use rossi_build::{build, is_normal_path_component};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use super::build_common::{
-    build_discovered, eb019_result, gate_after_write, gate_before_write, project_label,
-    repack_results, report_diagnostics,
+    build_discovered, gate_after_write, gate_before_write, parse_eventb_files, project_label,
+    reject_duplicate_names, repack_results, report_diagnostics,
 };
 use super::eventb_io::{self, CmdResult, InputFamily};
 use super::proofs::ProofSource;
@@ -125,6 +123,8 @@ fn run_inner(cli: &ExportArgs) -> CmdResult<()> {
         }
         let source = eventb_io::read_stdin_to_string()?;
         let components = eventb_io::parse_text_components("<stdin>", &source)?;
+        let components =
+            reject_duplicate_names(vec!["<stdin>".to_string(); components.len()], components)?;
         if building {
             return export_built(cli, vec![flat_plan(cli, components, Vec::new())], false);
         }
@@ -206,30 +206,6 @@ fn export_built(cli: &ExportArgs, plans: Vec<ProjectPlan>, multi: bool) -> CmdRe
             String::new()
         }
     };
-
-    // Duplicate component names cannot be serialised into a Rodin source
-    // archive (a component's name is its entry filename), and the project is
-    // invalid regardless. Surface the failure as the SC's EB019 diagnostic —
-    // assembled directly, as `rossi build` does — and write nothing.
-    let (duplicated, plans): (Vec<ProjectPlan>, Vec<ProjectPlan>) = plans
-        .into_iter()
-        .partition(|p| duplicate_component_name(&p.project.components).is_some());
-    if !duplicated.is_empty() {
-        let results: Vec<(String, BuildResult)> = duplicated
-            .into_iter()
-            .map(|p| {
-                let prefix = prefix_of(&p);
-                (prefix, eb019_result(&p.project.name, p.project.components))
-            })
-            .collect();
-        report_diagnostics(&results);
-        let labels: Vec<&str> = results.iter().map(|(p, _)| project_label(p)).collect();
-        return Err(format!(
-            "duplicate component names in project(s) {}; nothing was written",
-            labels.join(", ")
-        )
-        .into());
-    }
 
     let source = match &cli.proofs {
         None => None,
@@ -403,22 +379,6 @@ fn discover_text_projects(
     }
 
     Ok((!projects.is_empty()).then_some(projects))
-}
-
-/// Parse each `.eventb`/`.txt` file into its components, flattened in order.
-fn parse_eventb_files(files: &[PathBuf], verbose: bool) -> CmdResult<Vec<NamedComponent>> {
-    let mut components = Vec::new();
-    for path in files {
-        if verbose {
-            eprintln!("Parsing: {}", path.display());
-        }
-        let source = fs::read_to_string(path)?;
-        components.extend(eventb_io::parse_text_components(
-            &path.display().to_string(),
-            &source,
-        )?);
-    }
-    Ok(components)
 }
 
 /// Write `components` as one flat Rodin project named after the output path.

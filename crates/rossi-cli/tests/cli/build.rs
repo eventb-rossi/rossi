@@ -31,7 +31,14 @@ fn build_duplicate_component_names_fail_with_eb019() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stderr = String::from_utf8_lossy(&output.stderr);
-    assert!(stderr.contains("[EB019]"), "stderr: {stderr}");
+    assert!(
+        stderr.contains(&format!(
+            "[EB019] M: component `M` is defined in multiple files: {}, {}",
+            tmp.join("a.eventb").display(),
+            tmp.join("b.eventb").display()
+        )),
+        "stderr: {stderr}"
+    );
     assert!(
         !stderr.contains("Duplicate filename"),
         "the zip-writer error must be unreachable: {stderr}"
