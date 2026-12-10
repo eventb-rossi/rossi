@@ -1,6 +1,6 @@
 /**
- * Standalone tests for the extension manifest's setting scopes. No VSCode
- * required.
+ * Standalone tests for the extension manifest's setting scopes and Command
+ * Palette entries. No VSCode required.
  *
  *   npm run test:manifest
  *
@@ -55,6 +55,16 @@ for (const key of [...executablePaths, 'rossi.rodin.workspace']) {
 }
 for (const key of restricted) {
     check(`restricted ${key} is a declared setting`, key in properties);
+}
+
+// A command that acts on the Event-B file in the active editor can do nothing
+// without one, so the Command Palette offers it only there.
+const palette: { command: string; when?: string }[] = manifest.contributes.menus.commandPalette;
+for (const command of ['rossi.openInRodin', 'rossi.modelCheck', 'rossi.disprovePOs']) {
+    check(
+        `${command} is offered only with an Event-B editor`,
+        palette.some(entry => entry.command === command && entry.when === 'editorLangId == eventb')
+    );
 }
 
 if (failures > 0) {

@@ -292,6 +292,18 @@
           "when": "editorLangId == eventb"
         },
         {
+          "command": "rossi.openInRodin",
+          "when": "editorLangId == eventb"
+        },
+        {
+          "command": "rossi.modelCheck",
+          "when": "editorLangId == eventb"
+        },
+        {
+          "command": "rossi.disprovePOs",
+          "when": "editorLangId == eventb"
+        },
+        {
           "command": "rossi.proofObligations.reveal",
           "when": "false"
         },
