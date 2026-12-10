@@ -228,6 +228,16 @@ export class RossiCommandController {
             const version = await this.runRossi(['--version'], {
                 title: 'Checking Rossi tool',
             });
+            // Any program can exit 0 for `--version`; only rossi answers
+            // with its own name.
+            const summary = firstNonEmptyLine(version.stdout);
+            if (!summary || !/^rossi \d/.test(summary)) {
+                const answer = summary ? ` (it answered '${summary}')` : '';
+                throw new Error(
+                    `'${this.resolveToolPath()}' is not the rossi tool${answer}. ` +
+                    'Check the rossi.tool.path setting.'
+                );
+            }
             await this.runRossi(['import', '--help'], {
                 title: 'Checking Rossi import command',
             });
@@ -244,7 +254,6 @@ export class RossiCommandController {
                 title: 'Checking Rossi validate command',
             });
 
-            const summary = firstNonEmptyLine(version.stdout) ?? 'rossi command is available';
             window.showInformationMessage(`Rossi toolchain OK: ${summary}`);
         } catch (error) {
             this.showCommandError(error);
