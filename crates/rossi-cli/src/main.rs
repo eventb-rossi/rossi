@@ -52,11 +52,11 @@ enum Command {
     /// Export Event-B text (.eventb/.txt/dir) into a Rodin .zip archive.
     #[command(about = "Export Event-B text into a Rodin .zip archive")]
     Export(commands::export::ExportArgs),
-    /// Reformat Event-B text/archives in place (operator convention, indentation).
-    #[command(about = "Reformat Event-B text/archives in place")]
+    /// Reformat Event-B text and Rodin files (operator convention, indentation).
+    #[command(about = "Reformat Event-B text and Rodin files")]
     Fmt(commands::fmt::FmtArgs),
-    /// Static-check a Rodin project and emit `.bcc` / `.bcm` output.
-    #[command(about = "Static-check a Rodin project and emit .bcc/.bcm output")]
+    /// Static-check a Rodin project or Event-B text and emit `.bcc` / `.bcm` output.
+    #[command(about = "Static-check a Rodin project or Event-B text and emit .bcc/.bcm output")]
     Build(commands::build::BuildArgs),
     /// Write a checked project as a rossi-model JSON document.
     #[command(about = "Write a checked project as a rossi-model JSON document")]

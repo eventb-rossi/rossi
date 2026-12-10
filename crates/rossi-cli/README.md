@@ -55,8 +55,8 @@ sudo dnf install rossi
 | `validate` | Validate `.eventb` files, Rodin `.zip` archives, or unzipped Rodin project directories. |
 | `import`   | Import a Rodin `.zip` / `.buc` / `.bum` / directory into `.eventb` text, copying proof files next to it (`--no-proofs` to skip). |
 | `export`   | Export `.eventb` / `.txt` / directory into a Rodin `.zip` archive; `--build` adds checked XML and proof obligations, `--proofs[=PATH]` carries local proofs. |
-| `fmt`      | Reformat Event-B in place (operator convention, indentation). |
-| `build`    | Static-check a Rodin project and emit `.bcc` / `.bcm` checked XML. |
+| `fmt`      | Reformat Event-B text and Rodin files (operator convention, indentation); `-i` rewrites them in place. |
+| `build`    | Static-check a Rodin project or Event-B text and emit `.bcc` / `.bcm` checked XML. |
 | `dump`     | Write a checked project as a `rossi-model` JSON document: the checked model with its formulas as typed trees in Rodin's vocabulary; `--component` narrows it to one component and its dependencies, `--schema` prints the format's JSON Schema. |
 | `prove`    | Check a project's stored proofs against its obligations, by reuse and (with `--replay`) by re-running the reasoners. |
 | `clean`    | Drop the stored proofs whose obligation no longer exists (`--purge`), and empty the ones that no longer apply (`--broken`, `--reset`, `--component`, `--all`); `--check` reports without writing. |

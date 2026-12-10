@@ -33,7 +33,7 @@ pub struct BuildArgs {
     /// folder of `.eventb`/`.txt`), or an Event-B text / `.buc` / `.bum` file.
     pub input: PathBuf,
     /// Output path. If it ends in `.zip`, writes a repackaged archive
-    /// (sources and `.bpr` proofs plus our generated `.bcc`/`.bcm` and
+    /// (sources and `.bpr` proofs plus the generated `.bcc`/`.bcm` and
     /// `.bpo`/`.bps`, reconciled with the input's so unchanged
     /// obligations keep their stamps and statuses). Otherwise, treated
     /// as a directory and loose files are written in.

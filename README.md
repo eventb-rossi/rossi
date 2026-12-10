@@ -156,8 +156,8 @@ the `rossi-build` static checker (the language server is the separate
 | `validate` | Validate `.eventb` files, Rodin `.zip` archives, or unzipped Rodin project directories. |
 | `import`   | Import Rodin `.zip`/`.buc`/`.bum`/dir into `.eventb` text. |
 | `export`   | Export `.eventb`/`.txt`/dir into a Rodin `.zip` archive. |
-| `fmt`      | Reformat Event-B in place (style, operator convention, indentation). |
-| `build`    | Static-check a Rodin project and emit `.bcc` / `.bcm` checked XML. |
+| `fmt`      | Reformat Event-B text and Rodin files (style, operator convention, indentation); `-i` rewrites them in place. |
+| `build`    | Static-check a Rodin project or Event-B text and emit `.bcc` / `.bcm` checked XML. |
 | `dump`     | Write a checked project as a `rossi-model` JSON document: the typed formula trees in Rodin's vocabulary. |
 | `prove`    | Check a project's stored proofs against its proof obligations. |
 | `clean`    | Drop the stored proofs whose obligation no longer exists, and empty the ones that no longer apply. |

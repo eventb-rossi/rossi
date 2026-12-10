@@ -35,12 +35,12 @@ pub struct ValidateArgs {
     #[arg(short, long)]
     continue_on_error: bool,
 
-    /// Skip rossi-build semantic checks (duplicate component names,
+    /// Skip the semantic checks (duplicate component names,
     /// duplicate identifiers/labels, cycles, cross-refs, type errors).
     #[arg(long)]
     no_semantic: bool,
 
-    /// Skip rossi-build advisory lint passes (dead variable, unmodified
+    /// Skip the advisory lint passes (dead variable, unmodified
     /// variable, shadowed name, structural keyword name).
     #[arg(long)]
     no_lints: bool,
