@@ -145,6 +145,7 @@ async function ensureDownloaded(
     if (!(await isFile(result.languageServer)) || !(await isFile(result.cli))) {
         throw new Error('failed to install the downloaded binaries into the cache');
     }
+    output.appendLine(`Rossi: installed the Event-B toolchain into ${cacheDir}`);
     return result;
 }
 
