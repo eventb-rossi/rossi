@@ -1016,6 +1016,9 @@ Open the Command Palette (Ctrl/Cmd+Shift+P) and search for "Rossi" to see every 
 const STARTER_GITIGNORE = `# Rossi / Event-B exported artifacts
 *.zip
 
+# The Rodin workspace that Open in Rodin builds
+.rossi/
+
 # OS files
 .DS_Store
 `;
