@@ -9,5 +9,5 @@ AXIOMS
     @axm3 person_limit = 100
     @axm4 person_limit > 0
 THEOREMS
-    @thm1 all_persons ∪ all_items = {}
+    @thm1 person_limit : NAT1
 END

@@ -7,4 +7,5 @@ AXIOMS
     @axm1 opposite ∈ DIRECTIONS ⤖ DIRECTIONS
     @axm2 opposite = {north_south ↦ east_west, east_west ↦ north_south}
     @axm3 ∀d·d ∈ DIRECTIONS ⇒ opposite(opposite(d)) = d
+    @axm4 partition(COLORS, {red}, {yellow}, {green})
 END
