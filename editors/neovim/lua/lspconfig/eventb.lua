@@ -111,7 +111,7 @@ return {
         diagnostics = {
           -- Enable/disable diagnostics
           enabled = true,
-          -- Parsed for future debouncing; diagnostics are immediate
+          -- Delay after the last edit, in ms; 0 is immediate
           debounceMs = 500,
         },
 

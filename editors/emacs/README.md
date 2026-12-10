@@ -189,7 +189,7 @@ All settings can be customized via Emacs customization interface (`M-x customize
 
 ;; Diagnostics options
 (setq lsp-rossi-diagnostics-enabled t)       ; Enable/disable diagnostics
-(setq lsp-rossi-diagnostics-debounce-ms 500) ; Parsed for future debouncing; diagnostics are immediate
+(setq lsp-rossi-diagnostics-debounce-ms 500) ; Delay after the last edit, in ms; 0 is immediate
 
 ;; Completion options
 (setq lsp-rossi-completion-enabled t)        ; Enable/disable completion

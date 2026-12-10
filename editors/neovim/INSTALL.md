@@ -315,7 +315,7 @@ lspconfig.eventb.setup{
       },
       diagnostics = {
         enabled = true,
-        debounceMs = 500, -- Parsed for future debouncing; diagnostics are immediate
+        debounceMs = 500, -- Delay after the last edit, in ms; 0 is immediate
       },
     },
   },

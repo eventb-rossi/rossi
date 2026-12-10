@@ -320,7 +320,8 @@ disables wrapping."
   :group 'eventb)
 
 (defcustom lsp-rossi-diagnostics-debounce-ms 500
-  "Reserved for future diagnostic debouncing; diagnostics currently run immediately."
+  "Delay in milliseconds after the last edit before diagnostics run.
+A value of 0 runs them on every edit."
   :type 'integer
   :group 'eventb)
 
