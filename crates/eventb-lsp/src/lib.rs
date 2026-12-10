@@ -92,13 +92,20 @@ pub fn run_stdio_blocking() -> Result<()> {
         .block_on(run_stdio())
 }
 
+/// The log filter for the value of `RUST_LOG`: info level, refined by what
+/// the variable asks for.
+///
+/// Info comes first so that `RUST_LOG` has the last word: of two directives
+/// for the same target the later one wins. A directive for a single module
+/// leaves the rest at info.
+fn log_filter(rust_log: &str) -> tracing_subscriber::EnvFilter {
+    tracing_subscriber::EnvFilter::new(format!("info,{rust_log}"))
+}
+
 /// Run the Rossi language server over stdin/stdout using the LSP stdio transport.
 pub async fn run_stdio() -> Result<()> {
     tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::from_default_env()
-                .add_directive(tracing::Level::INFO.into()),
-        )
+        .with_env_filter(log_filter(&std::env::var("RUST_LOG").unwrap_or_default()))
         .with_writer(std::io::stderr)
         // Editors show the server's stderr as plain text.
         .with_ansi(false)
@@ -132,4 +139,35 @@ pub async fn run_stdio() -> Result<()> {
     info!("Rossi Language Server shutting down");
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::log_filter;
+    use tracing_subscriber::layer::SubscriberExt;
+
+    /// Whether events of the two levels pass a subscriber filtered by the
+    /// given `RUST_LOG` value: `(info, debug)`.
+    fn passes(rust_log: &str) -> (bool, bool) {
+        let subscriber = tracing_subscriber::registry().with(log_filter(rust_log));
+        tracing::subscriber::with_default(subscriber, || {
+            (
+                tracing::enabled!(tracing::Level::INFO),
+                tracing::enabled!(tracing::Level::DEBUG),
+            )
+        })
+    }
+
+    /// `RUST_LOG` decides the level and info is only the default. The VS
+    /// Code extension asks for debug this way when `rossi.trace.server` is
+    /// `verbose`.
+    #[test]
+    fn rust_log_sets_the_level_and_info_is_the_default() {
+        assert_eq!(passes(""), (true, false));
+        assert_eq!(passes("debug"), (true, true));
+        assert_eq!(passes("warn"), (false, false));
+        // A directive for one module leaves the rest at info.
+        assert_eq!(passes("some_other_crate=trace"), (true, false));
+        assert_eq!(passes("eventb_lsp=debug"), (true, true));
+    }
 }
