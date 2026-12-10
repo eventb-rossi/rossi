@@ -91,10 +91,13 @@ pub fn build_rodin_project(
     for path in &sources {
         let text = read_with_overlay(path, overlay)
             .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let relative = path.strip_prefix(source_dir).unwrap_or(path);
+        // The editor already shows the parser's report at the error; here
+        // the file's name is enough, worded as for the model checker.
         let named = parse_named_components(&text)
-            .map_err(|e| format!("failed to parse {}: {e}", path.display()))?;
+            .map_err(|_| format!("fix the syntax errors in '{}' first", relative.display()))?;
         source_records.push(super::model_sync::SourceFileRecord {
-            relative: path.strip_prefix(source_dir).unwrap_or(path).to_path_buf(),
+            relative: relative.to_path_buf(),
             text,
             component_files: named.iter().map(|nc| nc.filename.clone()).collect(),
         });
@@ -531,6 +534,26 @@ mod tests {
 
         let err = build_rodin_project(&src, &Overlay::new(), &project, "src").unwrap_err();
         assert!(err.contains("duplicate component name"), "{err}");
+        assert!(!project.exists(), "nothing may be written on failure");
+    }
+
+    /// The message reaches the user as a notification: it names the file
+    /// to fix, relative to the folder being built, and leaves the parser's
+    /// own multi-line report to the editor's diagnostics.
+    #[test]
+    fn a_syntax_error_names_the_file_without_parser_output() {
+        let root = TempDir::new("rossi-rodin-syntax-test");
+        let src = root.path().join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(
+            src.join("m.eventb"),
+            "MACHINE M\nINVARIANTS\n    @inv1 x <=\nEND\n",
+        )
+        .unwrap();
+        let project = root.path().join("ws").join("src");
+
+        let err = build_rodin_project(&src, &Overlay::new(), &project, "src").unwrap_err();
+        assert_eq!(err, "fix the syntax errors in 'm.eventb' first");
         assert!(!project.exists(), "nothing may be written on failure");
     }
 }
