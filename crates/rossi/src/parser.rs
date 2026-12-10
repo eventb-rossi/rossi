@@ -963,8 +963,7 @@ fn reject_empty_clause(pair: &pest::iterators::Pair<Rule>) -> Result<(), ParseEr
     for child in pair.clone().into_inner() {
         if child.as_rule() == Rule::empty_clause {
             // Every marker stands where the clause body should be, so the pair
-            // right before it is that clause's keyword — for INITIALISATION,
-            // the `THEN` rather than the `EVENT`.
+            // right before it is that clause's keyword.
             let keyword: pest::iterators::Pair<Rule> =
                 previous.expect("an empty-clause marker follows its clause keyword");
             let spelling = rule_to_keyword(keyword.as_rule())
@@ -1705,11 +1704,13 @@ fn parse_initialisation_event(
     let mut extended = false;
     let mut name_span = None;
 
-    reject_empty_clause(&pair)?;
     for p in pair.into_inner() {
         match p.as_rule() {
-            Rule::action_list => {
-                actions = parse_action_list(p)?;
+            Rule::event_then => {
+                reject_empty_clause(&p)?;
+                if let Some(list) = p.into_inner().find(|tp| tp.as_rule() == Rule::action_list) {
+                    actions = parse_action_list(list)?;
+                }
             }
             Rule::event_with => {
                 with = collect_labeled_predicates(p, Rule::kw_with)?;
@@ -1728,10 +1729,10 @@ fn parse_initialisation_event(
             Rule::kw_initialisation => {
                 name_span.get_or_insert_with(|| Span::from_pest(p.as_span()));
             }
-            Rule::kw_event | Rule::kw_then | Rule::kw_end => {}
+            Rule::kw_event | Rule::kw_end => {}
             _ => {
                 return Err(ParseError::UnexpectedRule {
-                    expected: "action_list or keyword".to_string(),
+                    expected: "event clause or keyword".to_string(),
                     found: format!("{:?}", p.as_rule()),
                 });
             }
@@ -6174,6 +6175,24 @@ mod tests {
         let event = &machine.events[0];
         assert_eq!(text(event.guards[0].span), "@grd1 x \u{2208} \u{2115}");
         assert_eq!(text(event.actions[0].span), "@act1 x \u{2254} 0");
+    }
+
+    /// `BEGIN` opens the actions of the INITIALISATION as it does for any
+    /// other event. Without it the event falls through to the ordinary event
+    /// rule and the machine is left with no initialisation.
+    #[test]
+    fn initialisation_actions_may_open_with_begin() {
+        for source in [
+            "MACHINE m\nEVENTS\n    EVENT INITIALISATION\n    BEGIN\n        @act1 x := 0\n    END\nEND",
+            "machine m\nevents\n    event INITIALISATION\n    begin\n        @act1 x := 0\n    end\nend",
+        ] {
+            let Component::Machine(machine) = parse(source).expect("parses") else {
+                panic!("expected a machine");
+            };
+            assert!(machine.events.is_empty(), "{:?}", machine.events);
+            let init = machine.initialisation.expect("initialisation present");
+            assert_eq!(init.actions.len(), 1);
+        }
     }
 
     /// The INITIALISATION event has no identifier of its own — its name is the

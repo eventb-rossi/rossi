@@ -872,7 +872,7 @@ event = {
 // a variable the abstract INITIALISATION sets nondeterministically witnesses
 // its after-value here (`@x' …`), as in any refining event.
 initialisation_event = {
-    kw_event ~ kw_initialisation ~ (kw_extends ~ kw_initialisation)? ~ event_with? ~ event_witness? ~ (kw_then ~ (action_list | empty_clause))? ~ kw_end
+    kw_event ~ kw_initialisation ~ (kw_extends ~ kw_initialisation)? ~ event_with? ~ event_witness? ~ event_then? ~ kw_end
 }
 
 machine_clause_events = {
