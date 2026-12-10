@@ -428,16 +428,22 @@ pub fn verdict_message(
                  ({states} states, exhaustive)."
             ),
         ),
+        // The tool names why it stopped with a token (`time_limit`); shown
+        // to the user it reads as words.
         Verdict::CheckOk { reason, states } => (
             MessageType::INFO,
             format!(
                 "Model check of {machine}: no violations found within the bound \
-                 ({reason}, {states} states explored)."
+                 ({}, {states} states explored).",
+                reason.replace('_', " ")
             ),
         ),
         Verdict::CheckIncomplete { reason } => (
             MessageType::WARNING,
-            format!("Model check of {machine} gave no verdict ({reason})."),
+            format!(
+                "Model check of {machine} gave no verdict ({}).",
+                reason.replace('_', " ")
+            ),
         ),
         Verdict::InvariantViolation { steps, .. } => (
             MessageType::WARNING,
@@ -585,6 +591,33 @@ mod tests {
         assert_eq!(kind, MessageType::INFO);
         assert!(message.contains("3 of 5 unproven"), "{message}");
         assert!(message.contains("1 spurious"), "{message}");
+    }
+
+    /// The tool reports why a run stopped as a token such as `time_limit`;
+    /// the message spells it as words.
+    #[test]
+    fn verdict_messages_spell_the_stop_reason_as_words() {
+        let (_, message) = verdict_message(
+            "m",
+            &report::Verdict::CheckOk {
+                reason: "time_limit".into(),
+                states: 39718,
+            },
+            1000,
+        );
+        assert!(
+            message.contains("(time limit, 39718 states explored)"),
+            "{message}"
+        );
+
+        let (_, message) = verdict_message(
+            "m",
+            &report::Verdict::CheckIncomplete {
+                reason: "engine_failure".into(),
+            },
+            1000,
+        );
+        assert!(message.contains("(engine failure)"), "{message}");
     }
 
     #[test]
