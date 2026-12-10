@@ -29,7 +29,13 @@ import {
     MATH_FONT_FILE,
 } from './mathFont';
 import { formatStyleFlags } from './styleFlags';
-import { regionToZeroIndexed, ShownDiagnostic, shownByServer, ValidationRegion } from './validationRegion';
+import {
+    regionToZeroIndexed,
+    ShownDiagnostic,
+    shownByServer,
+    validationMessage,
+    ValidationRegion,
+} from './validationRegion';
 
 interface RossiRunResult {
     stdout: string;
@@ -49,6 +55,8 @@ interface RossiRunOptions {
 interface ValidationResult {
     file: string;
     success: boolean;
+    /** What `file` is: `file`, `directory` or `archive`. */
+    input?: string;
     inner_filename?: string;
     error?: string;
     component_type?: string;
@@ -1134,21 +1142,6 @@ function countBuildErrorDiagnostics(result: RossiRunResult): number {
         return Number.parseInt(summary[1], 10);
     }
     return output.split(/\r?\n/).filter((line) => line.startsWith('[error]')).length;
-}
-
-function validationMessage(row: ValidationResult): string {
-    const parts = [];
-    if (row.rule_id) {
-        parts.push(`[${row.rule_id}]`);
-    }
-    if (row.inner_filename) {
-        parts.push(`${row.inner_filename}:`);
-    }
-    if (row.origin) {
-        parts.push(`${row.origin}:`);
-    }
-    parts.push(row.error ?? row.severity ?? 'Validation issue');
-    return parts.join(' ');
 }
 
 function diagnosticSeverity(severity: string | undefined): DiagnosticSeverity {

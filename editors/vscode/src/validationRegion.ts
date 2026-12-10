@@ -78,3 +78,27 @@ export function shownByServer(
                 (ruleId === 'EB004' && diagnostic.code === undefined && diagnostic.isError))
     );
 }
+
+/**
+ * The message of a CLI finding's diagnostic. The rule is the diagnostic's
+ * code and the file is where it appears, so the message repeats neither. A
+ * finding inside an archive sits on the archive itself and names the member
+ * it concerns.
+ */
+export function validationMessage(row: {
+    input?: string;
+    inner_filename?: string;
+    origin?: string;
+    error?: string;
+    severity?: string;
+}): string {
+    const parts = [];
+    if (row.inner_filename && row.input === 'archive') {
+        parts.push(`${row.inner_filename}:`);
+    }
+    if (row.origin) {
+        parts.push(`${row.origin}:`);
+    }
+    parts.push(row.error ?? row.severity ?? 'Validation issue');
+    return parts.join(' ');
+}

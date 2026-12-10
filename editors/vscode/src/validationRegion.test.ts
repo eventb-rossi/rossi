@@ -6,7 +6,7 @@
  *
  * Exits non-zero on the first failure so it can gate CI / pre-commit.
  */
-import { regionToZeroIndexed, shownByServer } from './validationRegion';
+import { regionToZeroIndexed, shownByServer, validationMessage } from './validationRegion';
 
 let failures = 0;
 function check(name: string, condition: boolean): void {
@@ -60,6 +60,30 @@ check(
     check('EB004 does not match a coded error', !shownByServer('EB004', at(8), server));
     check('no region is never shown', !shownByServer('EB022', undefined, server));
     check('no rule is never shown', !shownByServer(undefined, at(5), server));
+}
+
+// A finding's rule is the diagnostic's code and its file is the one the
+// diagnostic is shown in, so the message repeats neither.
+{
+    const finding = {
+        rule_id: 'EB014',
+        inner_filename: 'lift.eventb',
+        origin: 'lift.INITIALISATION',
+        error: 'variable `floor` is not assigned',
+    };
+    check(
+        'code and file are not repeated',
+        validationMessage({ ...finding, input: 'directory' }) ===
+            'lift.INITIALISATION: variable `floor` is not assigned'
+    );
+    // Inside an archive the diagnostic sits on the archive, so the member
+    // it concerns is named.
+    check(
+        'an archive member is named',
+        validationMessage({ ...finding, input: 'archive' }) ===
+            'lift.eventb: lift.INITIALISATION: variable `floor` is not assigned'
+    );
+    check('a bare severity is still a message', validationMessage({ severity: 'warning' }) === 'warning');
 }
 
 if (failures > 0) {
