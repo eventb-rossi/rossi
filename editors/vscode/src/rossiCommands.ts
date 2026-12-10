@@ -1,4 +1,5 @@
 import {
+    CancellationError,
     CancellationToken,
     CancellationTokenSource,
     ConfigurationTarget,
@@ -639,7 +640,7 @@ export class RossiCommandController {
 
             const cancellation = token.onCancellationRequested(() => {
                 child.kill();
-                finishReject(new Error('Command cancelled.'));
+                finishReject(new CancellationError());
             });
 
             child.stdout.on('data', (data: Buffer) => {
@@ -682,6 +683,10 @@ export class RossiCommandController {
     }
 
     private showCommandError(error: unknown): void {
+        // The user asked for the stop, so there is no failure to report.
+        if (error instanceof CancellationError) {
+            return;
+        }
         this.output.show(true);
         const message = error instanceof Error ? error.message : String(error);
         window.showErrorMessage(message);
