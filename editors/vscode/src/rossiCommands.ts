@@ -131,7 +131,7 @@ export class RossiCommandController {
             return;
         }
 
-        const outZip = await this.pickZipOutput(input, '.zip');
+        const outZip = await this.pickZipOutput('Export Current File to Rodin ZIP', input, '.zip');
         if (!outZip) {
             return;
         }
@@ -153,7 +153,7 @@ export class RossiCommandController {
         }
         await this.saveOpenEventBDocumentsUnder(folder);
 
-        const outZip = await this.pickZipOutput(folder, '.zip');
+        const outZip = await this.pickZipOutput('Export Workspace to Rodin ZIP', folder, '.zip');
         if (!outZip) {
             return;
         }
@@ -173,7 +173,7 @@ export class RossiCommandController {
             return;
         }
 
-        const outZip = await this.pickZipOutput(input, '.checked.zip');
+        const outZip = await this.pickZipOutput('Save Checked Rodin ZIP', input, '.checked.zip');
         if (!outZip) {
             return;
         }
@@ -760,9 +760,10 @@ export class RossiCommandController {
         return selection?.[0]?.fsPath;
     }
 
-    private async pickZipOutput(input: string, suffix: string): Promise<string | undefined> {
+    private async pickZipOutput(title: string, input: string, suffix: string): Promise<string | undefined> {
         const defaultPath = path.join(path.dirname(input), `${path.basename(input, path.extname(input))}${suffix}`);
         const selection = await window.showSaveDialog({
+            title,
             defaultUri: Uri.file(defaultPath),
             filters: {
                 'Rodin ZIP': ['zip'],
