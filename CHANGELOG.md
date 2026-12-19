@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.3.1](https://github.com/eventb-rossi/rossi/compare/v0.3.0...v0.3.1) - 2026-12-19
+
+### Changed
+- *(build)* Drop the default labels no unlabeled element reaches
+
+### Fixed
+- *(cli)* Reject duplicate component names as the files are parsed
+- *(build)* Warn for each variable the checker initialises
+- *(examples)* Make the two contexts pass the checker
+- *(parse)* Accept BEGIN in the INITIALISATION event
+- *(parse)* Keep the indentation inside comments
+- *(xml)* Keep the theorem flag of a guard on export
+- *(parse)* Accept a UTF-8 byte order mark at the start of a file
+- *(pretty)* Space the values of a parallel assignment as Rodin does
+- *(build)* Drop the elements a Rodin file stores without a label
+- *(examples)* Update both balances of a transfer in one action
+- *(build)* Keep the labels of dropped actions taken for the repair
+- *(build)* Reject two actions that assign one variable
+- *(lsp)* Let RUST_LOG raise the log level
+- *(lsp)* Word the model-check bound without the tool's token
+- *(lsp)* Log plain text and keep the configuration at debug level
+- *(lsp)* Keep the Rodin workspace out of version control
+- *(lsp)* Ask for syntax errors to be fixed before Open in Rodin
+
+### Documentation
+- *(cli)* Describe fmt and build as they behave
+
 ## [0.3.0](https://github.com/eventb-rossi/rossi/compare/v0.2.3...v0.3.0) - 2026-11-15
 
 ### Added
