@@ -697,7 +697,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "ovsx": "^1.5.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "vscode-languageclient": "^12.0.0"
