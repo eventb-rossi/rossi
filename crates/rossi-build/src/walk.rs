@@ -8,6 +8,7 @@
 //! policy) belongs here, once.
 
 use std::ffi::OsStr;
+use std::io;
 use std::path::Path;
 
 /// A dot-named path component (`.git`, the `.rossi/rodin` Rodin workspace,
@@ -43,12 +44,22 @@ pub fn is_source_file(path: &Path) -> bool {
 /// a depth cap keeping linked runaway trees bounded (walkdir's loop
 /// detection handles cycles), and dot-directories are never descended
 /// into. Callers filter by extension themselves.
-pub fn source_walk(root: &Path) -> impl Iterator<Item = walkdir::Result<walkdir::DirEntry>> {
+pub fn source_walk(root: &Path) -> impl Iterator<Item = io::Result<walkdir::DirEntry>> {
     walkdir::WalkDir::new(root)
         .follow_links(true)
         .max_depth(64)
         .into_iter()
         .filter_entry(|entry| entry.depth() == 0 || !is_hidden_dir(entry))
+        .map(|entry| entry.map_err(walk_error))
+}
+
+/// A walk failure with its cause spelled out: walkdir's own message names the
+/// path but leaves the OS error to `source()`, which no consumer prints.
+fn walk_error(error: walkdir::Error) -> io::Error {
+    match error.io_error() {
+        Some(cause) => io::Error::new(cause.kind(), format!("{error}: {cause}")),
+        None => error.into(),
+    }
 }
 
 /// Whether `path` lies lexically under `root` with no dot-named directory
@@ -79,7 +90,7 @@ pub fn is_within_source_walk(root: &Path, path: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_source_file, is_within_source_walk};
+    use super::{is_source_file, is_within_source_walk, source_walk};
     use std::path::Path;
 
     #[test]
@@ -119,5 +130,16 @@ mod tests {
             Path::new("/home/u/.config/models"),
             Path::new("/home/u/.config/models/machine.eventb")
         ));
+    }
+
+    #[test]
+    fn a_walk_error_names_the_path_and_the_cause() {
+        let missing = Path::new("/rossi-no-such-directory");
+        let cause = std::fs::metadata(missing).unwrap_err();
+        let error = source_walk(missing).next().unwrap().unwrap_err();
+
+        let message = error.to_string();
+        assert!(message.contains("rossi-no-such-directory"), "{message}");
+        assert!(message.contains(&cause.to_string()), "{message}");
     }
 }
