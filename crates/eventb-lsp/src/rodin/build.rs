@@ -45,7 +45,7 @@ pub type Overlay = HashMap<PathBuf, String>;
 pub fn collect_source_files(dir: &Path) -> std::io::Result<Vec<PathBuf>> {
     let mut files = Vec::new();
     for entry in rossi_build::walk::source_walk(dir) {
-        let entry = entry.map_err(std::io::Error::other)?;
+        let entry = entry?;
         if entry.file_type().is_file() && rossi_build::walk::is_source_file(entry.path()) {
             files.push(entry.path().to_path_buf());
         }
