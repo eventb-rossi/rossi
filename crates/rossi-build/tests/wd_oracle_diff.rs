@@ -219,10 +219,10 @@ fn rossi_wd(zip: &Path) -> Result<RossiFindings, String> {
             if diagnostic.severity != Severity::Error {
                 continue;
             }
-            let (component, element) = diagnostic.origin.split_once('.').map_or_else(
-                || (diagnostic.origin.as_str(), ""),
-                |(component, element)| (component, element),
-            );
+            let (component, element) = diagnostic
+                .origin
+                .split_once('.')
+                .unwrap_or((diagnostic.origin.as_str(), ""));
             if let Some(file) = files.get(component) {
                 uncheckable_elements.insert((file.clone(), element.replace('.', "/")));
             }
@@ -232,10 +232,10 @@ fn rossi_wd(zip: &Path) -> Result<RossiFindings, String> {
             if diagnostic.rule_id != Some(RuleId::WellDefinedness) {
                 continue;
             }
-            let (component, element) = diagnostic.origin.split_once('.').map_or_else(
-                || (diagnostic.origin.as_str(), ""),
-                |(component, element)| (component, element),
-            );
+            let (component, element) = diagnostic
+                .origin
+                .split_once('.')
+                .unwrap_or((diagnostic.origin.as_str(), ""));
             let file = files
                 .get(component)
                 .ok_or_else(|| format!("rossi diagnostic has unknown component {component}"))?;
